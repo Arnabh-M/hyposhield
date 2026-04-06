@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { LineChart as LineChartIcon, Clock, Utensils, Syringe, Activity, FileText, Upload, Brain, Loader2, AlertTriangle } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { GlassCard } from '@/components/GlassCard';
+import { MLPredictionInsights } from '@/components/MLPredictionInsights';
 import { cn } from '@/lib/utils';
 import { getInsightExplanation, getPredictionHistory, type PredictionRecord } from '@/lib/api';
 
@@ -225,6 +226,8 @@ export default function Insights() {
             </p>
           </div>
         </GlassCard>
+
+        <MLPredictionInsights selectedPrediction={selectedPrediction} />
       </main>
     </div>
   );

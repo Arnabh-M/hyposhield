@@ -26,3 +26,12 @@ dist-ssr
 # Environment files
 .env
 .env.*
+
+# ML artifacts
+ml/model.pkl
+ml/model.onnx
+ml/model_metadata.json
+
+# Python cache artifacts
+**/__pycache__/
+*.pyc

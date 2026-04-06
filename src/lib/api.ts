@@ -47,6 +47,57 @@ export interface InsightExplanationInput {
     trend_factor: number;
     time_factor: number;
   };
+  mlContext?: {
+    predicted_glucose_before?: number;
+    predicted_glucose_after?: number;
+    risk_before?: string;
+    risk_after?: string;
+  };
+}
+
+export interface MlPredictionInput {
+  glucose: number;
+  insulin: number;
+  carbs: number;
+  glucose_trend: number;
+  meal_gap: number;
+  insulin_gap: number;
+  activity_level: number;
+}
+
+export interface MlPredictionResponse {
+  predicted_glucose: number;
+  risk_level: "LOW" | "MEDIUM" | "HIGH";
+  risk_score: number;
+}
+
+export interface MlFeatureImportanceItem {
+  feature: string;
+  importance: number;
+}
+
+export interface MlFeatureImportanceResponse {
+  top_features: MlFeatureImportanceItem[];
+  all_features: MlFeatureImportanceItem[];
+}
+
+export interface WhatIfSimulationResponse {
+  before: {
+    glucose: number;
+    risk_level: "LOW" | "MEDIUM" | "HIGH";
+    risk_score: number;
+  };
+  after: {
+    glucose: number;
+    risk_level: "LOW" | "MEDIUM" | "HIGH";
+    risk_score: number;
+  };
+  delta: {
+    glucose_change: number;
+    risk_change: number;
+  };
+  applied_changes: Record<string, number>;
+  explanation: string;
 }
 
 export interface OnboardingProfileInput {
@@ -164,4 +215,29 @@ export async function getInsightExplanation(
   );
 
   return response.explanation;
+}
+
+export async function getMlPrediction(
+  payload: MlPredictionInput
+): Promise<MlPredictionResponse> {
+  return apiRequest<MlPredictionResponse>("/api/insights/ml-predict", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function getMlFeatureImportance(): Promise<MlFeatureImportanceResponse> {
+  return apiRequest<MlFeatureImportanceResponse>("/api/insights/ml-feature-importance", {
+    method: "GET",
+  });
+}
+
+export async function runMlWhatIfSimulation(payload: {
+  userState: MlPredictionInput;
+  parameterChanges: Record<string, number>;
+}): Promise<WhatIfSimulationResponse> {
+  return apiRequest<WhatIfSimulationResponse>("/api/insights/what-if-simulation", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }
