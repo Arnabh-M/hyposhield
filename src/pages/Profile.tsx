@@ -6,12 +6,10 @@ import { GlassCard } from '@/components/GlassCard';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
-import { EditOnboardingForm } from '@/components/onboarding/EditOnboardingForm';
+import { EditProfileForm } from '@/components/EditProfileForm';
 
 interface ProfileData {
-  // Status
   id?: string;
-  onboarding_completed?: boolean;
 
   // Stage 1
   full_name?: string | null;
@@ -37,7 +35,11 @@ interface ProfileData {
   last_glucose?: number | null;
 
   // Stage 4
-  meal_times?: any;
+  meal_times?: {
+    breakfast?: string;
+    lunch?: string;
+    dinner?: string;
+  } | null;
   skip_meals?: boolean;
   diet_type?: string | null;
   activity_level?: string | null;
@@ -126,7 +128,7 @@ export default function Profile() {
           </motion.h1>
 
           <GlassCard>
-            <EditOnboardingForm
+            <EditProfileForm
               userId={user?.id || ''}
               initialData={profile}
               onSuccess={() => {

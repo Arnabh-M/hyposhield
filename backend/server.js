@@ -60,34 +60,36 @@ const predictionInputSchema = z.object({
     .optional(),
 });
 
-const onboardingProfileSchema = z
+const profileUpdateSchema = z
   .object({
     full_name: z.string().max(200).optional(),
     age: z.coerce.number().min(0).max(130).optional(),
     gender: z.string().max(20).nullable().optional(),
     weight: z.coerce.number().min(0).max(500).optional(),
-    diabetes_type: z.string().max(50).optional(),
+    diabetes_type: z.string().max(50).nullable().optional(),
+    diagnosis_date: z.string().max(20).nullable().optional(),
     years_since_diagnosis: z.coerce.number().min(0).max(120).optional(),
     insulin_usage: z.boolean().optional(),
     insulin_type: z.string().max(50).nullable().optional(),
     insulin_dosage_range: z.string().max(100).nullable().optional(),
-    insulin_schedule: z.array(z.string().max(30)).optional(),
-    monitoring_mode: z.string().max(50).optional(),
+    monitoring_mode: z.string().max(50).nullable().optional(),
     cgm_brand: z.string().max(100).nullable().optional(),
-    reading_frequency: z.string().max(30).nullable().optional(),
+    reading_frequency: z.string().max(50).nullable().optional(),
     meal_times: z.record(z.string()).optional(),
     skip_meals: z.boolean().optional(),
-    diet_type: z.string().max(30).nullable().optional(),
+    diet_type: z.string().max(50).nullable().optional(),
     activity_level: z.string().max(30).nullable().optional(),
     exercise_frequency: z.string().max(50).nullable().optional(),
     sleep_start_time: z.string().max(10).nullable().optional(),
     sleep_end_time: z.string().max(10).nullable().optional(),
     hypo_frequency: z.string().max(30).nullable().optional(),
     hypo_timing: z.array(z.string().max(30)).optional(),
-    alert_preference: z.string().max(100).nullable().optional(),
+    hypo_symptoms: z.array(z.string().max(30)).optional(),
+    alert_threshold: z.string().max(30).nullable().optional(),
+    custom_alert_threshold: z.string().max(30).nullable().optional(),
+    hba1c: z.coerce.number().min(0).max(20).optional(),
     medical_summary: z.string().max(5000).nullable().optional(),
     prescription_summary: z.string().max(5000).nullable().optional(),
-    onboarding_completed: z.boolean().optional(),
   })
   .passthrough();
 
@@ -314,8 +316,8 @@ app.get("/api/health", (_req, res) => {
 });
 
 app.use("/api/predictions", requireAuth);
-app.use("/api/onboarding", requireAuth);
 app.use("/api/insights", requireAuth);
+app.use("/api/profile", requireAuth);
 
 app.get("/api/predictions", async (req, res, next) => {
   try {
@@ -363,21 +365,42 @@ app.post("/api/predictions", predictionPostLimiter, async (req, res, next) => {
   }
 });
 
-app.post("/api/onboarding", async (req, res, next) => {
+app.post("/api/profile/update", async (req, res, next) => {
   try {
     const userId = req.user.id;
 
-    const parsed = onboardingProfileSchema.safeParse(req.body);
+    const parsed = profileUpdateSchema.safeParse(req.body);
     if (!parsed.success) {
       return res.status(400).json({
-        error: "Invalid onboarding payload",
+        error: "Invalid profile payload",
         details: parsed.error.flatten(),
       });
     }
 
+    const payload = { ...parsed.data };
+
+    if (payload.diagnosis_date && !payload.years_since_diagnosis) {
+      const year = Number(payload.diagnosis_date.slice(0, 4));
+      if (Number.isFinite(year)) {
+        payload.years_since_diagnosis = Math.max(new Date().getFullYear() - year, 0);
+      }
+    }
+
+    const thresholdSummary = {
+      threshold: payload.alert_threshold ?? null,
+      custom_threshold: payload.custom_alert_threshold ?? null,
+      symptoms: payload.hypo_symptoms ?? [],
+    };
+
+    payload.alert_preference = JSON.stringify(thresholdSummary);
+    delete payload.hypo_symptoms;
+    delete payload.alert_threshold;
+    delete payload.custom_alert_threshold;
+    payload.onboarding_completed = true;
+
     const { error } = await supabase
       .from("profiles")
-      .upsert({ id: userId, ...parsed.data }, { onConflict: "id" });
+      .upsert({ id: userId, ...payload }, { onConflict: "id" });
 
     if (error) {
       error.status = error.status || 500;

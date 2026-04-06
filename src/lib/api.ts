@@ -100,18 +100,18 @@ export interface WhatIfSimulationResponse {
   explanation: string;
 }
 
-export interface OnboardingProfileInput {
+export interface ProfileUpdatePayload {
   full_name?: string;
   age?: number;
   gender?: string | null;
   weight?: number;
-  diabetes_type?: string;
+  diabetes_type?: string | null;
+  diagnosis_date?: string | null;
   years_since_diagnosis?: number;
   insulin_usage?: boolean;
   insulin_type?: string | null;
   insulin_dosage_range?: string | null;
-  insulin_schedule?: string[];
-  monitoring_mode?: string;
+  monitoring_mode?: string | null;
   cgm_brand?: string | null;
   reading_frequency?: string | null;
   meal_times?: Record<string, string>;
@@ -123,10 +123,12 @@ export interface OnboardingProfileInput {
   sleep_end_time?: string | null;
   hypo_frequency?: string | null;
   hypo_timing?: string[];
-  alert_preference?: string | null;
+  hypo_symptoms?: string[];
+  alert_threshold?: string | null;
+  custom_alert_threshold?: string | null;
+  hba1c?: number;
   medical_summary?: string | null;
   prescription_summary?: string | null;
-  onboarding_completed?: boolean;
 }
 
 async function getAccessToken(): Promise<string | null> {
@@ -189,11 +191,11 @@ export async function getPredictionHistory(limit = 20): Promise<PredictionRecord
   return response.data;
 }
 
-export async function saveOnboardingProfile(
-  payload: OnboardingProfileInput
+export async function updateProfile(
+  payload: ProfileUpdatePayload
 ): Promise<{ success: boolean }> {
   const response = await apiRequest<{ data: { success: boolean } }>(
-    "/api/onboarding",
+    "/api/profile/update",
     {
       method: "POST",
       body: JSON.stringify(payload),
